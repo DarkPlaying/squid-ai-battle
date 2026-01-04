@@ -1,0 +1,85 @@
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;800;900&family=Zen+Dots&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+
+  html,
+  body {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    /* Force vertical scroll */
+    overflow-x: hidden;
+  }
+
+  body {
+    background-color: #0e0e0e;
+    /* Fallback */
+    background-color: theme('colors.squid.dark');
+    color: theme('colors.squid.text');
+    font-family: theme('fontFamily.sans');
+    background-image:
+      linear-gradient(rgba(14, 14, 14, 0.95), rgba(14, 14, 14, 0.95)),
+      url('https://www.transparenttextures.com/patterns/black-scales.png');
+    background-attachment: fixed;
+  }
+}
+
+@layer components {
+  .squid-btn {
+    @apply relative px-8 py-3 bg-transparent border-2 border-squid-pink text-squid-pink font-squid uppercase tracking-widest transition-all hover:bg-squid-pink hover:text-white;
+    clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  }
+
+  .squid-btn:hover {
+    box-shadow: 0 0 20px #ed1b76;
+  }
+
+  .squid-shape-circle {
+    @apply w-12 h-12 rounded-full border-4 border-squid-text flex items-center justify-center;
+  }
+
+  .squid-shape-triangle {
+    width: 0;
+    height: 0;
+    border-left: 25px solid transparent;
+    border-right: 25px solid transparent;
+    border-bottom: 45px solid white;
+    @apply bg-transparent;
+  }
+
+  .squid-shape-square {
+    @apply w-12 h-12 border-4 border-squid-text;
+  }
+
+  .section-title {
+    @apply font-squid text-4xl md:text-6xl text-center mb-12 uppercase tracking-wide text-white;
+    filter: drop-shadow(0 0 10px rgba(255, 255, 255, 0.3));
+  }
+
+  .glass-card {
+    @apply bg-white/5 backdrop-blur-sm border border-white/10 p-8 rounded-xl hover:border-squid-pink/50 transition-colors;
+  }
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0e0e0e;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #333;
+  border-radius: 0;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #ed1b76;
+}
