@@ -1,6 +1,7 @@
 import React from 'react';
 import { useGame } from '../context/GameContext';
 import { Circle, Square, Triangle, Menu, X, Terminal } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
 
 export const Layout = ({ children }: { children: React.ReactNode }) => {
     const { gameState } = useGame();
@@ -38,6 +39,30 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
                     <button className="md:hidden text-white hover:text-squid-pink transition-colors" onClick={() => setIsMenuOpen(!isMenuOpen)}>
                         {isMenuOpen ? <X size={28} /> : <Menu size={28} />}
                     </button>
+
+                    <AnimatePresence>
+                        {isMenuOpen && (
+                            <motion.nav
+                                initial={{ opacity: 0, height: 0 }}
+                                animate={{ opacity: 1, height: 'auto' }}
+                                exit={{ opacity: 0, height: 0 }}
+                                className="md:hidden absolute top-full left-0 w-full bg-[#050505] border-b border-white/10 overflow-hidden shadow-2xl"
+                            >
+                                <div className="flex flex-col p-6 gap-6 font-mono text-sm tracking-[0.2em] text-gray-400">
+                                    <a href="#about" className="hover:text-squid-pink transition-colors uppercase" onClick={() => setIsMenuOpen(false)}>Data</a>
+                                    <a href="#how-to-play" className="hover:text-squid-pink transition-colors uppercase" onClick={() => setIsMenuOpen(false)}>Protocol</a>
+                                    <a href="#leaderboard" className="hover:text-squid-pink transition-colors uppercase" onClick={() => setIsMenuOpen(false)}>Rankings</a>
+                                    <div className="flex items-center gap-3 pt-6 border-t border-white/10">
+                                        <span className="text-squid-pink">STATUS:</span>
+                                        <div className="flex items-center gap-2 px-3 py-1 bg-white/5 border border-white/10 rounded text-white">
+                                            <Terminal size={12} />
+                                            <span>{gameState.score} PTS</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </motion.nav>
+                        )}
+                    </AnimatePresence>
                 </div>
             </header>
 
