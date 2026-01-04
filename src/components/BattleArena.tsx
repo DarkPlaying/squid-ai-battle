@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useGame } from '../context/GameContext';
 import { scorePromptWithAI, scoreHeuristic, initAI } from '../services/aiJudge';
-import { ArrowLeft, Triangle, AlertTriangle } from 'lucide-react';
+import { ArrowLeft, Triangle, AlertTriangle, Disc, Mic } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 export const BattleArena = () => {
@@ -26,6 +26,62 @@ export const BattleArena = () => {
             });
         }
     }, []);
+
+    // NEW: Red Light / Green Light Mechanic
+    const [lightStatus, setLightStatus] = useState<'GREEN' | 'RED'>('GREEN');
+    const [penaltyShake, setPenaltyShake] = useState(false);
+
+    useEffect(() => {
+        let timer: ReturnType<typeof setTimeout>;
+        const scanAudio = new Audio('/assets/audio/scanning.mp3');
+        const singAudio = new Audio('/assets/audio/singing.mp3'); // Untitled design (2).mp3
+
+        scanAudio.loop = true;
+        singAudio.loop = true;
+
+        const runCycle = () => {
+            // Random duration for current state
+            const isGreen = Math.random() > 0.4; // Slightly biased towards green to be playable
+            const nextState = isGreen ? 'GREEN' : 'RED';
+            const duration = Math.random() * (isGreen ? 5000 : 3000) + 2000; // 2-7s duration
+
+            setLightStatus(nextState);
+
+            if (nextState === 'GREEN') {
+                scanAudio.pause();
+                scanAudio.currentTime = 0; // Scanning sound might be the timer?
+                singAudio.play().catch(e => console.log('Audio play failed', e));
+            } else {
+                singAudio.pause();
+                singAudio.currentTime = 0;
+                // User mentioned using timer track "randomly", maybe as the red light sound?
+                scanAudio.play().catch(e => console.log('Audio play failed', e));
+            }
+
+            timer = setTimeout(runCycle, duration);
+        };
+
+        // Start cycle
+        runCycle();
+
+        return () => {
+            clearTimeout(timer);
+            scanAudio.pause();
+            singAudio.pause();
+        };
+    }, []);
+
+    const handleInput = (val: string) => {
+        if (lightStatus === 'RED') {
+            // PENALTY
+            updateScore(-10);
+            setPenaltyShake(true);
+            setTimeout(() => setPenaltyShake(false), 500);
+            // Optional: Don't allow typing? or allow it but penalize? 
+            // "no minus marks" implies minus marks exist otherwise.
+        }
+        setUserPrompt(val);
+    };
 
     const handleSubmit = async () => {
         if (!currentQ || !userPrompt.trim()) return;
@@ -107,14 +163,23 @@ export const BattleArena = () => {
                             <AlertTriangle size={20} className="shrink-0" />
                             <p className="text-xs">Warning: Any output deviation leads to immediate elimination.</p>
                         </div>
+
+                        {/* Red Light / Green Light Indicator */}
+                        <div className={`mt-6 p-4 rounded-sm border transition-all duration-300 flex items-center justify-between ${lightStatus === 'GREEN' ? 'bg-green-500/10 border-green-500 text-green-500' : 'bg-red-600/10 border-red-600 text-red-500'}`}>
+                            <div className="flex items-center gap-3">
+                                {lightStatus === 'GREEN' ? <Mic className="animate-pulse" /> : <Disc className="animate-spin" />}
+                                <span className="font-squid text-xl tracking-widest">{lightStatus === 'GREEN' ? 'DOLL SINGING (SAFE)' : 'DOLL WATCHING (FREEZE)'}</span>
+                            </div>
+                            <div className={`w-4 h-4 rounded-full ${lightStatus === 'GREEN' ? 'bg-green-500 shadow-[0_0_15px_#22c55e]' : 'bg-red-600 shadow-[0_0_15px_#dc2626]'}`}></div>
+                        </div>
                     </div>
 
                     {/* Input Terminal */}
                     <div className="flex flex-col gap-4 md:gap-6 order-2">
-                        <div className="flex-1 bg-black border border-white/10 rounded-sm p-1">
+                        <div className={`flex-1 bg-black border border-white/10 rounded-sm p-1 ${penaltyShake ? 'animate-[shake_0.5s_ease-in-out] border-red-600' : ''}`}>
                             <textarea
                                 value={userPrompt}
-                                onChange={(e) => setUserPrompt(e.target.value)}
+                                onChange={(e) => handleInput(e.target.value)}
                                 disabled={isJudging || (result?.score || 0) > 70}
                                 className="w-full h-48 md:h-64 bg-[#0a0a0a] text-white p-4 md:p-6 font-mono text-sm resize-none focus:outline-none focus:ring-1 focus:ring-squid-pink border-none placeholder-gray-700"
                                 placeholder="// Enter Command Protocol..."
