@@ -35,6 +35,35 @@ const BackgroundShapes = () => (
 );
 
 const LandingPage = ({ onStart }: { onStart: () => void }) => {
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  useEffect(() => {
+    audioRef.current = new Audio('/assets/audio/squid-game-tone.mp3');
+    audioRef.current.loop = true;
+    audioRef.current.volume = 0.5; // Slightly lower volume for background
+
+    // Attempt to play immediately
+    const playPromise = audioRef.current.play();
+
+    if (playPromise !== undefined) {
+      playPromise.catch(() => {
+        // Auto-play was prevented
+        console.log("Audio autoplay prevented. Waiting for interaction.");
+        const handleInteraction = () => {
+          audioRef.current?.play();
+          document.removeEventListener('click', handleInteraction);
+        };
+        document.addEventListener('click', handleInteraction);
+      });
+    }
+
+    return () => {
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current = null;
+      }
+    };
+  }, []);
   return (
     <div className="relative w-full overflow-hidden bg-[#050505] text-white selection:bg-squid-pink selection:text-white">
       <BackgroundShapes />

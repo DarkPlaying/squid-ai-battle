@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useGame } from '../context/GameContext';
 import { scorePromptWithAI, scoreHeuristic, initAI } from '../services/aiJudge';
 import { ArrowLeft, Triangle, AlertTriangle, Disc, Mic } from 'lucide-react';
@@ -9,6 +9,11 @@ export const BattleArena = () => {
     const [userPrompt, setUserPrompt] = useState('');
     const [isJudging, setIsJudging] = useState(false);
     const [result, setResult] = useState<{ score: number; feedback: string } | null>(null);
+
+    const greenVideoRef = useRef<HTMLVideoElement>(null);
+    const redVideoRef = useRef<HTMLVideoElement>(null);
+    const scanAudioRef = useRef<HTMLAudioElement | null>(null);
+    const singAudioRef = useRef<HTMLAudioElement | null>(null);
 
     const currentQ = gameState.currentQuestion;
 
@@ -30,32 +35,63 @@ export const BattleArena = () => {
     // NEW: Red Light / Green Light Mechanic
     const [lightStatus, setLightStatus] = useState<'GREEN' | 'RED'>('GREEN');
     const [penaltyShake, setPenaltyShake] = useState(false);
+    const [gameStarted, setGameStarted] = useState(false);
 
     useEffect(() => {
-        let timer: ReturnType<typeof setTimeout>;
-        const scanAudio = new Audio('/assets/audio/scanning.mp3');
-        const singAudio = new Audio('/assets/audio/singing.mp3'); // Untitled design (2).mp3
+        if (!gameStarted) return;
 
-        scanAudio.loop = true;
-        singAudio.loop = true;
+        let timer: ReturnType<typeof setTimeout>;
+
+        // Initialize audio refs if they don't exist
+        if (!scanAudioRef.current) {
+            scanAudioRef.current = new Audio('/assets/audio/scanning.mp3');
+            scanAudioRef.current.loop = true;
+        }
+        if (!singAudioRef.current) {
+            singAudioRef.current = new Audio('/assets/audio/singing.mp3');
+            singAudioRef.current.loop = true;
+        }
 
         const runCycle = () => {
             // Random duration for current state
-            const isGreen = Math.random() > 0.4; // Slightly biased towards green to be playable
+            const isGreen = Math.random() > 0.4;
             const nextState = isGreen ? 'GREEN' : 'RED';
-            const duration = Math.random() * (isGreen ? 5000 : 3000) + 2000; // 2-7s duration
+            // Random duration between 2s and 10s
+            const duration = Math.random() * 8000 + 2000;
 
             setLightStatus(nextState);
 
             if (nextState === 'GREEN') {
-                scanAudio.pause();
-                scanAudio.currentTime = 0; // Scanning sound might be the timer?
-                singAudio.play().catch(e => console.log('Audio play failed', e));
+                // Audio
+                singAudioRef.current?.pause();
+                if (singAudioRef.current) singAudioRef.current.currentTime = 0;
+                scanAudioRef.current?.play().catch(e => console.log('Audio play failed', e));
+
+                // Video
+                if (redVideoRef.current) {
+                    redVideoRef.current.pause();
+                    redVideoRef.current.style.opacity = '0';
+                }
+                if (greenVideoRef.current) {
+                    greenVideoRef.current.style.opacity = '0.4'; // Visible with transparency
+                    greenVideoRef.current.play().catch(e => console.log('Video play failed', e));
+                }
             } else {
-                singAudio.pause();
-                singAudio.currentTime = 0;
-                // User mentioned using timer track "randomly", maybe as the red light sound?
-                scanAudio.play().catch(e => console.log('Audio play failed', e));
+                // RED LIGHT
+                // Audio
+                scanAudioRef.current?.pause();
+                if (scanAudioRef.current) scanAudioRef.current.currentTime = 0;
+                singAudioRef.current?.play().catch(e => console.log('Audio play failed', e));
+
+                // Video
+                if (greenVideoRef.current) {
+                    greenVideoRef.current.pause();
+                    greenVideoRef.current.style.opacity = '0';
+                }
+                if (redVideoRef.current) {
+                    redVideoRef.current.style.opacity = '0.4'; // Visible with transparency
+                    redVideoRef.current.play().catch(e => console.log('Video play failed', e));
+                }
             }
 
             timer = setTimeout(runCycle, duration);
@@ -66,10 +102,10 @@ export const BattleArena = () => {
 
         return () => {
             clearTimeout(timer);
-            scanAudio.pause();
-            singAudio.pause();
+            scanAudioRef.current?.pause();
+            singAudioRef.current?.pause();
         };
-    }, []);
+    }, [gameStarted]);
 
     const handleInput = (val: string) => {
         if (lightStatus === 'RED') {
@@ -119,8 +155,53 @@ export const BattleArena = () => {
     if (!currentQ) return null;
 
     return (
-        <div className="min-h-screen bg-squid-dark p-4 md:p-6 flex flex-col items-center">
-            <div className="w-full max-w-6xl">
+        <div className="min-h-screen bg-squid-dark p-4 md:p-6 flex flex-col items-center relative">
+            {/* Start Overlay for Audio Context */}
+            {!gameStarted && (
+                <div className="absolute inset-0 z-50 bg-black/90 flex flex-col items-center justify-center">
+                    <button
+                        onClick={() => setGameStarted(true)}
+                        className="group relative px-12 py-6 bg-squid-pink text-white font-squid text-2xl tracking-widest clip-path-polygon hover:bg-[#ff1f8a] transition-all transform hover:scale-105 shadow-[0_0_50px_rgba(237,27,118,0.5)]"
+                        style={{ clipPath: 'polygon(10% 0, 100% 0, 100% 70%, 90% 100%, 0 100%, 0 30%)' }}
+                    >
+                        INITIALIZE BATTLE
+                    </button>
+                    <p className="mt-4 text-gray-400 font-mono text-xs uppercase tracking-widest">
+                        // Audio & Visual Systems Required
+                    </p>
+                </div>
+            )}
+
+            {/* Background Videos - Dual Layer for Smooth Switching */}
+            <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
+                {/* Green Light Video (Start/Run) */}
+                <video
+                    ref={greenVideoRef}
+                    loop
+                    muted
+                    playsInline
+                    className="absolute inset-0 w-full h-full object-cover transition-opacity duration-300 ease-in-out"
+                    style={{ opacity: 0 }}
+                >
+                    <source src="/assets/video/green-light.mp4" type="video/mp4" />
+                </video>
+
+                {/* Red Light Video (Freeze) */}
+                <video
+                    ref={redVideoRef}
+                    loop
+                    muted
+                    playsInline
+                    className="absolute inset-0 w-full h-full object-cover transition-opacity duration-300 ease-in-out"
+                    style={{ opacity: 0 }}
+                >
+                    <source src="/assets/video/red-light.mp4" type="video/mp4" />
+                </video>
+
+                <div className="absolute inset-0 bg-gradient-to-t from-squid-dark via-squid-dark/80 to-transparent"></div>
+            </div>
+
+            <div className="w-full max-w-6xl relative z-10">
                 {/* Header */}
                 <div className="flex items-center justify-between mb-6 md:mb-8 border-b border-white/10 pb-4">
                     <button
