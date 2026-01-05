@@ -10,8 +10,7 @@ export const BattleArena = () => {
     const [isJudging, setIsJudging] = useState(false);
     const [result, setResult] = useState<{ score: number; feedback: string } | null>(null);
 
-    const greenVideoRef = useRef<HTMLVideoElement>(null);
-    const redVideoRef = useRef<HTMLVideoElement>(null);
+    const videoRef = useRef<HTMLVideoElement>(null);
     const scanAudioRef = useRef<HTMLAudioElement | null>(null);
     const singAudioRef = useRef<HTMLAudioElement | null>(null);
 
@@ -62,36 +61,25 @@ export const BattleArena = () => {
             setLightStatus(nextState);
 
             if (nextState === 'GREEN') {
-                // Audio
+                // Audio (Green = Start = Countdown Audio)
                 singAudioRef.current?.pause();
                 if (singAudioRef.current) singAudioRef.current.currentTime = 0;
                 scanAudioRef.current?.play().catch(e => console.log('Audio play failed', e));
 
-                // Video
-                if (redVideoRef.current) {
-                    redVideoRef.current.pause();
-                    redVideoRef.current.style.opacity = '0';
-                }
-                if (greenVideoRef.current) {
-                    greenVideoRef.current.style.opacity = '0.4'; // Visible with transparency
-                    greenVideoRef.current.play().catch(e => console.log('Video play failed', e));
-                }
+                // Video (Green = Play motion)
+                videoRef.current?.play().catch(e => console.log('Video play failed', e));
+                if (videoRef.current) videoRef.current.style.opacity = '0.4';
+
             } else {
-                // RED LIGHT
-                // Audio
+                // RED LIGHT (Freeze)
+                // Audio (Red = Stop = Singing/Doll Audio)
                 scanAudioRef.current?.pause();
                 if (scanAudioRef.current) scanAudioRef.current.currentTime = 0;
                 singAudioRef.current?.play().catch(e => console.log('Audio play failed', e));
 
-                // Video
-                if (greenVideoRef.current) {
-                    greenVideoRef.current.pause();
-                    greenVideoRef.current.style.opacity = '0';
-                }
-                if (redVideoRef.current) {
-                    redVideoRef.current.style.opacity = '0.4'; // Visible with transparency
-                    redVideoRef.current.play().catch(e => console.log('Video play failed', e));
-                }
+                // Video (Freeze)
+                videoRef.current?.pause();
+                if (videoRef.current) videoRef.current.style.opacity = '0.4';
             }
 
             timer = setTimeout(runCycle, duration);
@@ -172,32 +160,18 @@ export const BattleArena = () => {
                 </div>
             )}
 
-            {/* Background Videos - Dual Layer for Smooth Switching */}
+            {/* Background Video */}
             <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
-                {/* Green Light Video (Start/Run) */}
                 <video
-                    ref={greenVideoRef}
+                    ref={videoRef}
                     loop
                     muted
                     playsInline
                     className="absolute inset-0 w-full h-full object-cover transition-opacity duration-300 ease-in-out"
                     style={{ opacity: 0 }}
                 >
-                    <source src="/assets/video/green-light.mp4" type="video/mp4" />
+                    <source src="/assets/video/main-scene.mp4" type="video/mp4" />
                 </video>
-
-                {/* Red Light Video (Freeze) */}
-                <video
-                    ref={redVideoRef}
-                    loop
-                    muted
-                    playsInline
-                    className="absolute inset-0 w-full h-full object-cover transition-opacity duration-300 ease-in-out"
-                    style={{ opacity: 0 }}
-                >
-                    <source src="/assets/video/red-light.mp4" type="video/mp4" />
-                </video>
-
                 <div className="absolute inset-0 bg-gradient-to-t from-squid-dark via-squid-dark/80 to-transparent"></div>
             </div>
 
